@@ -44,9 +44,9 @@ class JubilareListDeserializer : KSerializer<List<Jubilar>> {
                     }
                 ),
                 gender = obj["gender"]?.jsonPrimitive?.content?.let {
-                    when (it) {
-                        "w" -> Gender.FEMALE
-                        "m" -> Gender.MALE
+                    when (it.trim().lowercase()) {
+                        "w", "weiblich", "f", "female" -> Gender.FEMALE
+                        "m", "männlich", "male" -> Gender.MALE
                         else -> Gender.OTHER
                     }
                 },

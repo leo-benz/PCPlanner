@@ -111,7 +111,7 @@ class ImportViewModel(
             if (!file.exists()) {
                 _isLoading.value = true
                 val chatCompletionRequest = ChatCompletionRequest(
-                    model = ModelId("gpt-4o-mini"),
+                    model = ModelId("gpt-6-sol"),
                     messages = listOf(
                         ChatMessage(
                             role = ChatRole.System,
@@ -165,8 +165,8 @@ class ImportViewModel(
 
                     _loadingMessage.value = "Jubilare zwischengespeichert"
                 } catch (e: AuthenticationException) {
-                    println("Invalid API Key: ${OPENAI_API_KEY}")
-                    _loadingMessage.value = "Ungültiger API Key ${OPENAI_API_KEY}. Bitte Support Kontaktieren."
+                    println("Invalid OpenAI API key")
+                    _loadingMessage.value = "Ungültiger API Key. Bitte Support kontaktieren."
                 } catch (e: Exception) {
                     e.printStackTrace()
                     _loadingMessage.value = e.localizedMessage
