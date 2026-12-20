@@ -289,8 +289,9 @@ class PlanningViewModel(
                         .format(LocalDate.Format { dayOfMonth(); char('.'); monthNumber(); char('.'); year() })
                 );
                 logFile.appendText("Created placeholders\n")
-                logFile.appendText("Checking if standchen is after holiday ${holiday.value}\n")
-                val isHolidayStandchen = holiday.value?.let {
+                val summerHoliday = holiday.value ?: standchenRepository.getSummerHoliday(year).first()
+                logFile.appendText("Checking if standchen is after holiday $summerHoliday\n")
+                val isHolidayStandchen = summerHoliday?.let {
                     standchenRepository.isFirstAfterHoliday(standchen, it, logFile)
                 } ?: false
                 logFile.appendText("Is holiday standchen: $isHolidayStandchen\n")
