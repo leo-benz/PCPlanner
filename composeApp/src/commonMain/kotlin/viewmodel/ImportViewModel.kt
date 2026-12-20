@@ -176,6 +176,9 @@ class ImportViewModel(
                 }
             }
 
+            // The request failed and nothing was cached; the error message is already shown
+            if (!file.exists()) return@launch
+
             val jubilareList: JubilareWrapper = Json.decodeFromString(file.readText())
 
             _jubilareState.update {
