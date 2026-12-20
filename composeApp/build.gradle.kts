@@ -166,6 +166,8 @@ compose.desktop {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "dev-leobenz-pcplanner"
             packageVersion = "1.0.0"
+            // docx4j needs java.sql (java.sql.Date) and friends; without these, printing letters crashes
+            modules("java.compiler", "java.instrument", "java.management", "java.sql", "java.xml.crypto", "jdk.security.auth", "jdk.unsupported", "jdk.xml.dom")
         }
     }
 }
