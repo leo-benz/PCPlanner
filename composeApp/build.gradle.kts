@@ -15,7 +15,7 @@ plugins {
     id("dev.hydraulic.conveyor") version "1.12"
 }
 
-version = "0.4.4"
+version = "0.4.5"
 
 kotlin {
     androidTarget {

@@ -16,6 +16,9 @@ import org.docx4j.XmlUtils
 import org.docx4j.model.datastorage.migration.VariablePrepare
 import org.docx4j.openpackaging.packages.WordprocessingMLPackage
 import org.docx4j.openpackaging.parts.WordprocessingML.MainDocumentPart
+import org.docx4j.wml.BooleanDefaultTrue
+import org.docx4j.wml.P
+import org.docx4j.wml.PPr
 import repository.JubilareRepository
 import repository.StandchenRepository
 import java.io.File
@@ -95,13 +98,13 @@ class PlanningViewModel(
 
     private fun filterEligibleJubilare(jubilare: List<Jubilar>): List<Jubilar> {
         return jubilare.filter {
-            val age = year.value - it.originalJubilarDate.year
-            var eligible = age == 80 || age >= 85
-            if (it is AnniversaryJubilar) {
-                eligible = eligible || it.marriageAnniversary(year.value) != MarriageAnniversary.NONE
+            when (it) {
+                is AnniversaryJubilar -> it.marriageAnniversary(year.value) != MarriageAnniversary.NONE
+                is BirthdayJubilar -> {
+                    val age = year.value - it.originalJubilarDate.year
+                    age == 80 || age >= 85
+                }
             }
-
-            return@filter eligible
         }
     }
 
@@ -242,7 +245,7 @@ class PlanningViewModel(
 
             logFile.appendText("Cleared regular template\n")
 
-            for (jubilar in jubilare) {
+            for ((index, jubilar) in jubilare.withIndex()) {
                 logFile.appendText("Printing letter for ${jubilar.lastName}\n")
                 val standchen = standchenRepository.getStandchen(jubilar, year).first()
                 val letterDate = getCurrentLocalDate()
@@ -264,13 +267,14 @@ class PlanningViewModel(
                             "s Ehepaar"
                         }
                     }",
+                    "occasion" to if (jubilar is AnniversaryJubilar) "ein besonderes Ehejubiläum" else "ein besonderer Geburtstag",
                     "eventPronoun" to if (jubilar is AnniversaryJubilar) "Ihrer" else "Ihrem",
                     "eventDescription" to if (jubilar is AnniversaryJubilar) {
-                        when (jubilar.marriageAnniversary()) {
-                            MarriageAnniversary.DIAMOND -> "Diamantene Hochzeit"
-                            MarriageAnniversary.IRON -> "Eiserne Hochzeit"
-                            MarriageAnniversary.GOLDEN -> "Goldene Hochzeit"
-                            MarriageAnniversary.PLATINUM -> "Gnaden Hochzeit"
+                        when (jubilar.marriageAnniversary(year)) {
+                            MarriageAnniversary.DIAMOND -> "Diamantenen Hochzeit"
+                            MarriageAnniversary.IRON -> "Eisernen Hochzeit"
+                            MarriageAnniversary.GOLDEN -> "Goldenen Hochzeit"
+                            MarriageAnniversary.PLATINUM -> "Gnadenhochzeit"
                             else -> "Hochzeit"
                         }
                     } else {
@@ -290,7 +294,15 @@ class PlanningViewModel(
                     standchenRepository.isFirstAfterHoliday(standchen, it, logFile)
                 } ?: false
                 logFile.appendText("Is holiday standchen: $isHolidayStandchen\n")
-                regularMainDocumentPart.contents.body.content.addAll(if (isHolidayStandchen) holidaysTemplate.body.content else regularTemplate.body.content)
+                val letterContent = XmlUtils.deepCopy(if (isHolidayStandchen) holidaysTemplate else regularTemplate).body.content
+                if (index > 0) {
+                    // Start every following letter on a new page
+                    (letterContent.firstOrNull { it is P } as? P)?.let { paragraph ->
+                        val pPr = paragraph.pPr ?: PPr().also { paragraph.pPr = it }
+                        pPr.pageBreakBefore = BooleanDefaultTrue()
+                    }
+                }
+                regularMainDocumentPart.contents.body.content.addAll(letterContent)
                 logFile.appendText("Added template\n")
                 regularMainDocumentPart.variableReplace(placeholders)
                 logFile.appendText("Replaced placeholders\n")
@@ -330,13 +342,13 @@ class PlanningViewModel(
             if (!standchen.jubilare.isEmpty()) {
                 standchen.jubilare.joinToString("\n") { jubilar ->
                     val name =
-                        if (jubilar is BirthdayJubilar) "${jubilar.firstName} ${jubilar.lastName}" else "Ehepaar" + jubilar.lastName
+                        if (jubilar is BirthdayJubilar) "${jubilar.firstName} ${jubilar.lastName}" else "Ehepaar ${jubilar.lastName}"
                     val anlass =
-                        if (jubilar is AnniversaryJubilar) when (jubilar.marriageAnniversary()) {
+                        if (jubilar is AnniversaryJubilar) when (jubilar.marriageAnniversary(year.value)) {
                             MarriageAnniversary.DIAMOND -> "Diamantene Hochzeit"
                             MarriageAnniversary.IRON -> "Eiserne Hochzeit"
                             MarriageAnniversary.GOLDEN -> "Goldene Hochzeit"
-                            MarriageAnniversary.PLATINUM -> "Gnaden Hochzeit"
+                            MarriageAnniversary.PLATINUM -> "Gnadenhochzeit"
                             else -> "Hochzeit"
                         } else "${year.value - jubilar.originalJubilarDate.year}. Geburtstag"
                     "${name},${standchen.standchen.date.format(LocalDate.Format { dayOfMonth(); chars(". "); monthName(MonthNames.GERMAN_FULL) })},${anlass},${jubilar.address},\n"
