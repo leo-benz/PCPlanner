@@ -328,7 +328,7 @@ class PlanningViewModel(
         viewModelScope.launch {
             try {
                 val standchenList = standchenRepository.getStandchenWithJubilare(year).first() // Fetch Standchen for the year
-                val csvContent = buildCsvContent(standchenList)
+                val csvContent = buildCsvContent(standchenList, year)
                 saveCsvToFile(file, csvContent)
                 // Notify the user (e.g., with a Snackbar) that the export was successful
             } catch (e: Exception) {
@@ -337,34 +337,35 @@ class PlanningViewModel(
         }
     }
 
-    private fun buildCsvContent(standchenList: List<StandchenWithJubilare>): String {
-        val header = "Name,Datum,Anlass,Adresse,Antwort\n"
-        val rows = standchenList.joinToString("") { standchen ->
-            if (!standchen.jubilare.isEmpty()) {
-                standchen.jubilare.joinToString("\n") { jubilar ->
-                    val name =
-                        if (jubilar is BirthdayJubilar) "${jubilar.firstName} ${jubilar.lastName}" else "Ehepaar ${jubilar.lastName}"
-                    val anlass =
-                        if (jubilar is AnniversaryJubilar) when (jubilar.marriageAnniversary(year.value)) {
-                            MarriageAnniversary.DIAMOND -> "Diamantene Hochzeit"
-                            MarriageAnniversary.IRON -> "Eiserne Hochzeit"
-                            MarriageAnniversary.GOLDEN -> "Goldene Hochzeit"
-                            MarriageAnniversary.PLATINUM -> "Gnadenhochzeit"
-                            else -> "Hochzeit"
-                        } else "${year.value - jubilar.originalJubilarDate.year}. Geburtstag"
-                    "${name},${standchen.standchen.date.format(LocalDate.Format { dayOfMonth(); chars(". "); monthName(MonthNames.GERMAN_FULL) })},${anlass},${jubilar.address},\n"
-                }
-            } else {
-                ""
-            }
-        }
-        return header + rows
-    }
-
     private fun saveCsvToFile(file: File, content: String) {
 
         file.writeText(content)
     }
+}
+
+internal fun buildCsvContent(standchenList: List<StandchenWithJubilare>, year: Int): String {
+    val header = "Name,Datum,Anlass,Geburts-/Hochzeitsdatum,Adresse,Antwort\n"
+    val rows = standchenList.joinToString("") { standchen ->
+        if (!standchen.jubilare.isEmpty()) {
+            standchen.jubilare.joinToString("\n") { jubilar ->
+                val name =
+                    if (jubilar is BirthdayJubilar) "${jubilar.firstName} ${jubilar.lastName}" else "Ehepaar ${jubilar.lastName}"
+                val anlass =
+                    if (jubilar is AnniversaryJubilar) when (jubilar.marriageAnniversary(year)) {
+                        MarriageAnniversary.DIAMOND -> "Diamantene Hochzeit"
+                        MarriageAnniversary.IRON -> "Eiserne Hochzeit"
+                        MarriageAnniversary.GOLDEN -> "Goldene Hochzeit"
+                        MarriageAnniversary.PLATINUM -> "Gnadenhochzeit"
+                        else -> "Hochzeit"
+                    } else "${year - jubilar.originalJubilarDate.year}. Geburtstag"
+                val originalDate = jubilar.originalJubilarDate.format(LocalDate.Format { dayOfMonth(); char('.'); monthNumber(); char('.'); year() })
+                "${name},${standchen.standchen.date.format(LocalDate.Format { dayOfMonth(); chars(". "); monthName(MonthNames.GERMAN_FULL) })},${anlass},${originalDate},${jubilar.address},\n"
+            }
+        } else {
+            ""
+        }
+    }
+    return header + rows
 }
 
 private fun LocalDate.plusDays(i: Int): LocalDate {

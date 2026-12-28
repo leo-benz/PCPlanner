@@ -24,7 +24,7 @@ interface StandchenDao {
     suspend fun delete(standchen: Standchen)
 
     @Transaction
-    @Query("SELECT * FROM Standchen WHERE strftime('%Y', date) = CAST(:year AS TEXT)")
+    @Query("SELECT * FROM Standchen WHERE strftime('%Y', date) = CAST(:year AS TEXT) ORDER BY date")
     fun getStandchenWithJubilare(year: Int): Flow<List<StandchenWithJubilareEntity>>
 
     @Transaction
